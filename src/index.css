@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #090C12;
+    color: #F1F5F9;
+    overscroll-behavior-y: contain;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes subtle-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-2px, 1px, 0); }
+  50% { transform: translate3d(2px, -1px, 0); }
+  75% { transform: translate3d(-1px, -1px, 0); }
+}
+
+.animate-crash-shake {
+  animation: subtle-shake 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes prop-spin-idle {
+  0% { transform: scaleY(1); opacity: 0.95; }
+  50% { transform: scaleY(0.15); opacity: 0.45; }
+  100% { transform: scaleY(1); opacity: 0.95; }
+}
+
+@keyframes prop-spin-fast {
+  0% { transform: scaleY(1); opacity: 0.9; }
+  50% { transform: scaleY(0.08); opacity: 0.25; }
+  100% { transform: scaleY(1); opacity: 0.9; }
+}
+
+.aviator-prop-idle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: prop-spin-idle 0.16s linear infinite;
+}
+
+.aviator-prop-fast {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: prop-spin-fast 0.055s linear infinite;
+}
