@@ -7,10 +7,12 @@ import {
   HardDrive,
   KeyRound,
   MinusCircle,
+  Package,
   Pencil,
   PlusCircle,
   Power,
   ShieldAlert,
+  Smartphone,
   Trash2,
   UserPlus,
   Users,
@@ -18,6 +20,11 @@ import {
 } from 'lucide-react';
 import { CrashRoundRecord, formatDataMB } from '../utils/crashMath';
 import { verifyAdminPasscode } from '../utils/persistentVault';
+import {
+  buildAndroidStudioProjectZip,
+  DEFAULT_PLAY_STORE_CONFIG,
+  generateDigitalAssetLinksJson,
+} from '../utils/androidProjectGenerator';
 import { AviatorUser } from './AuthScreen';
 import { DepositSubmission } from './DepositModal';
 import { WithdrawalSubmission } from './WithdrawModal';
@@ -69,7 +76,7 @@ export function SecretAdminModal({
   const [passInput, setPassInput] = useState('');
   const [passError, setPassError] = useState<string | null>(null);
 
-  const [adminTab, setAdminTab] = useState<'balance' | 'users' | 'database'>('balance');
+  const [adminTab, setAdminTab] = useState<'balance' | 'users' | 'database' | 'playstore'>('balance');
 
   // Balance & Deposit verification state
   const [targetIdentifier, setTargetIdentifier] = useState('');
@@ -91,6 +98,14 @@ export function SecretAdminModal({
   const [editPass, setEditPass] = useState('');
   const [editMB, setEditMB] = useState('0');
   const [backupFeedback, setBackupFeedback] = useState<string | null>(null);
+
+  // Android / Google Play Store package state
+  const [androidAppName, setAndroidAppName] = useState(DEFAULT_PLAY_STORE_CONFIG.appName);
+  const [androidPackageName, setAndroidPackageName] = useState(DEFAULT_PLAY_STORE_CONFIG.packageName);
+  const [androidVersionName, setAndroidVersionName] = useState(DEFAULT_PLAY_STORE_CONFIG.versionName);
+  const [androidVersionCode, setAndroidVersionCode] = useState(String(DEFAULT_PLAY_STORE_CONFIG.versionCode));
+  const [androidBuilding, setAndroidBuilding] = useState(false);
+  const [androidFeedback, setAndroidFeedback] = useState<string | null>(null);
 
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -224,6 +239,57 @@ export function SecretAdminModal({
     setBackupFeedback('Database JSON backup downloaded.');
   };
 
+  const handleDownloadAndroidStudioBundle = async () => {
+    setAndroidBuilding(true);
+    setAndroidFeedback(null);
+    try {
+      const cleanPkg =
+        androidPackageName.trim().replace(/[^a-zA-Z0-9._]/g, '') || 'com.aviatorx.crashgame';
+      const zipBlob = await buildAndroidStudioProjectZip({
+        appName: androidAppName.trim() || 'AviatorX',
+        packageName: cleanPkg,
+        versionName: androidVersionName.trim() || '1.0.0',
+        versionCode: Math.max(1, Number.parseInt(androidVersionCode, 10) || 1),
+      });
+      const url = URL.createObjectURL(zipBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${cleanPkg}-android-playstore-project.zip`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setAndroidFeedback(
+        'Android Studio Play Store project (.zip) downloaded! Extract and open in Android Studio → Build → Generate Signed App Bundle (.aab).'
+      );
+    } catch {
+      setAndroidFeedback('Could not generate Android bundle. Please try again.');
+    } finally {
+      setAndroidBuilding(false);
+    }
+  };
+
+  const handleDownloadAssetLinks = () => {
+    const cleanPkg =
+      androidPackageName.trim().replace(/[^a-zA-Z0-9._]/g, '') || 'com.aviatorx.crashgame';
+    const json = generateDigitalAssetLinksJson({
+      appName: androidAppName.trim() || 'AviatorX',
+      packageName: cleanPkg,
+      versionName: androidVersionName.trim() || '1.0.0',
+      versionCode: Math.max(1, Number.parseInt(androidVersionCode, 10) || 1),
+    });
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'assetlinks.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setAndroidFeedback('Downloaded assetlinks.json for TWA / Play Store verification.');
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/84 backdrop-blur-sm p-0 sm:p-4"
@@ -336,7 +402,7 @@ export function SecretAdminModal({
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#0A0E16] border border-white/[0.08]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl bg-[#0A0E16] border border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => setAdminTab('balance')}
@@ -366,6 +432,16 @@ export function SecretAdminModal({
               >
                 <Database className="w-3.5 h-3.5 shrink-0" />
                 <span>Database</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAdminTab('playstore')}
+                className={`min-h-[36px] rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+                  adminTab === 'playstore' ? 'bg-rose-600 text-white shadow' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Smartphone className="w-3.5 h-3.5 shrink-0" />
+                <span>Play Store App</span>
               </button>
             </div>
 
@@ -738,7 +814,7 @@ export function SecretAdminModal({
                   </button>
                 </form>
               </div>
-            ) : (
+            ) : adminTab === 'database' ? (
               /* Tab 3: Live Database Viewer & Admin-Only Backup / Download */
               <div className="flex flex-col gap-3.5">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -875,6 +951,126 @@ export function SecretAdminModal({
                   {backupFeedback && (
                     <div className="text-[11px] font-semibold text-emerald-300">{backupFeedback}</div>
                   )}
+                </div>
+              </div>
+            ) : (
+              /* Tab 4: Google Play Store Android App (.AAB / .APK) Builder */
+              <div className="flex flex-col gap-3.5">
+                <div className="bg-[#0B0F17] border border-emerald-500/35 rounded-xl p-4 flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Package className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <span className="text-xs sm:text-sm font-extrabold text-white">
+                        Android Studio &amp; Google Play Store Package (.AAB / .APK)
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-mono text-emerald-300">Target SDK 35</span>
+                  </div>
+
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Generate a ready-to-compile native <strong className="text-white">Android Studio Kotlin WebView project (.zip)</strong> with your sealed AviatorX game, 512×512 Play Store icon, offline database storage, and WhatsApp deep-linking pre-configured for <strong className="text-emerald-300">Google Play Console (.aab)</strong> upload.
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-medium text-slate-400">Android App Name</label>
+                      <input
+                        type="text"
+                        value={androidAppName}
+                        onChange={(e) => setAndroidAppName(e.target.value)}
+                        placeholder="AviatorX"
+                        className="min-h-[38px] bg-[#0A0E16] border border-white/[0.12] rounded-lg px-2.5 text-xs text-white outline-none"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-medium text-slate-400">Play Store Application ID</label>
+                      <input
+                        type="text"
+                        value={androidPackageName}
+                        onChange={(e) => setAndroidPackageName(e.target.value)}
+                        placeholder="com.aviatorx.crashgame"
+                        className="min-h-[38px] bg-[#0A0E16] border border-white/[0.12] rounded-lg px-2.5 text-xs font-mono text-white outline-none"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-medium text-slate-400">Version Name</label>
+                      <input
+                        type="text"
+                        value={androidVersionName}
+                        onChange={(e) => setAndroidVersionName(e.target.value)}
+                        placeholder="1.0.0"
+                        className="min-h-[38px] bg-[#0A0E16] border border-white/[0.12] rounded-lg px-2.5 text-xs font-mono text-white outline-none"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[11px] font-medium text-slate-400">Version Code (Integer)</label>
+                      <input
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={androidVersionCode}
+                        onChange={(e) => setAndroidVersionCode(e.target.value)}
+                        placeholder="1"
+                        className="min-h-[38px] bg-[#0A0E16] border border-white/[0.12] rounded-lg px-2.5 text-xs font-mono text-white outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={androidBuilding}
+                      onClick={handleDownloadAndroidStudioBundle}
+                      className="sm:col-span-2 min-h-[42px] px-3 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 hover:from-emerald-300 hover:to-emerald-500 text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    >
+                      <Download className="w-4 h-4 shrink-0" />
+                      <span>
+                        {androidBuilding
+                          ? 'Packaging Android Project...'
+                          : 'Download Android Studio Project (.ZIP)'}
+                      </span>
+                    </button>
+                    <a
+                      href="/pwa-512x512.png"
+                      download="ic_launcher_playstore_512x512.png"
+                      className="min-h-[42px] px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/45 text-rose-100 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <Smartphone className="w-4 h-4 text-rose-300 shrink-0" />
+                      <span>512×512 Play Icon</span>
+                    </a>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/[0.06]">
+                    <span className="text-[11px] text-slate-400">
+                      Using Trusted Web Activity (Bubblewrap / PWABuilder)?
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleDownloadAssetLinks}
+                      className="text-xs font-bold text-amber-300 hover:text-amber-200 underline cursor-pointer"
+                    >
+                      Download assetlinks.json
+                    </button>
+                  </div>
+
+                  {androidFeedback && (
+                    <div className="rounded-lg bg-emerald-500/15 border border-emerald-500/40 px-3 py-2 text-xs font-semibold text-emerald-200">
+                      {androidFeedback}
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-[#0B0F17] border border-white/[0.08] rounded-xl p-3.5 flex flex-col gap-2 text-xs text-slate-300 leading-relaxed">
+                  <div className="font-bold text-white">How to Upload to Google Play Console (3 Steps)</div>
+                  <p>
+                    <span className="font-mono font-bold text-rose-400">01.</span> Click <strong className="text-white">Download Android Studio Project (.ZIP)</strong> above and unzip it on your computer.
+                  </p>
+                  <p>
+                    <span className="font-mono font-bold text-emerald-400">02.</span> Open the folder in <strong className="text-white">Android Studio</strong>, then choose <strong className="text-white">Build → Generate Signed App Bundle / APK → Android App Bundle (.aab)</strong> and sign with your upload keystore.
+                  </p>
+                  <p>
+                    <span className="font-mono font-bold text-amber-400">03.</span> Upload <span className="font-mono text-white">app-release.aab</span> and the <strong className="text-white">512×512 Play Icon</strong> to your Google Play Console release track.
+                  </p>
                 </div>
               </div>
             )}

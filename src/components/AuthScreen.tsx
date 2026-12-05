@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
 import { AlertTriangle, ExternalLink, Lock, Mail, MessageCircle, Phone, ShieldCheck } from 'lucide-react';
 import { validateRegistrationFields } from '../utils/validation';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export interface AviatorUser {
   uniqueId: string;
@@ -85,7 +86,10 @@ export function AuthScreen({ gameEnabled, onRegister, onLogin, onLogoTap }: Auth
         >
           AVIA<span className="text-rose-500">-TOR</span>
         </button>
-        <span className="text-xs font-mono text-slate-400">MB Data Flight Edition</span>
+        <div className="flex items-center gap-2.5">
+          <PWAInstallButton compact={true} />
+          <span className="text-xs font-mono text-slate-400 hidden sm:inline">MB Data Flight Edition</span>
+        </div>
       </header>
 
       <main className="flex-1 flex flex-col items-center justify-center p-4 gap-4">

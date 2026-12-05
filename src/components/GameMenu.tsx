@@ -3,6 +3,7 @@ import { BookOpen, Camera, Mail, Music, Phone, ShieldCheck, Sparkles, User, Volu
 import { MUSIC_TRACKS, MusicTrackId } from '../utils/audio';
 import { formatDataMB } from '../utils/crashMath';
 import { AviatorUser } from './AuthScreen';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface GameMenuProps {
   isOpen: boolean;
@@ -359,6 +360,8 @@ export function GameMenu({
             </section>
           </div>
         )}
+
+        <PWAInstallButton compact={false} />
 
         {/* Account Footer (No self-add balance buttons) */}
         <div className="flex items-center justify-between pt-2 border-t border-white/[0.08]">
